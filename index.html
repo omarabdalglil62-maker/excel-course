@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كورس الإكسيل المتقدم</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--g:#0f5c3a;--ink:#14261d;--line:#cddbd2;--bg:#f3f7f4;--hl:#ffe27a;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:var(--bg) linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 40px;color:var(--ink);line-height:1.7}
+header{background:var(--g);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:800}
+main{max-width:720px;margin:auto;padding:24px 16px}
+h1{font-size:2rem;line-height:1.4;margin:0 0 8px}
+.box{background:#fff;border:2px solid var(--g);padding:20px;margin-top:20px}
+input{width:100%;padding:10px;margin-bottom:10px;border:1px solid var(--line);font:inherit}
+button{font:inherit;font-weight:600;padding:8px 16px;border:2px solid var(--g);background:var(--g);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--g)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hl)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);padding:10px;margin-top:-1px}
+iframe{width:100%;aspect-ratio:16/9;border:0}
+mark{background:var(--hl);padding:0 4px}
+</style>
+</head>
+<body>
+<header><span>كورس الإكسيل المتقدم</span><button class="alt" id="out" hidden>خروج</button></header>
+<main id="app">جاري التحميل…</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ====== غيّر التلاتة دول ======
+const URL_ = "https://hdnwwntsqsfexauanjzh.supabase.co";
+const KEY  = "sb_publishable_qx1rjhJOEPstiNJrDGElvQ_-rlRwaFs";
+const PAY  = "01105158906"; // رقم المحفظة
+// ==============================
+const app = document.getElementById('app'), out = document.getElementById('out');
+let db;
+
+function el(tag, text, attrs={}) {
+  const e = Object.assign(document.createElement(tag), attrs);
+  if (text) e.textContent = text;
+  return e;
+}
+const fail = r => { if (r.error) alert('حصلت مشكلة: ' + r.error.message); return r.error; };
+
+function authView() {
+  app.innerHTML = `<h1>اتعلم الإكسيل خطوة بخطوة</h1>
+  <p>اعمل حسابك، حوّل الاشتراك، وبعد التفعيل الدروس هتظهر لك.</p>
+  <div class="box">
+    <input id="name" placeholder="الاسم (للحساب الجديد)">
+    <input id="phone" placeholder="رقم الموبايل (للحساب الجديد)" inputmode="tel">
+    <input id="email" type="email" placeholder="الإيميل">
+    <input id="pass" type="password" placeholder="كلمة السر (6 حروف على الأقل)">
+    <button id="up">إنشاء حساب</button> <button id="in" class="alt">تسجيل دخول</button>
+  </div>`;
+  const v = id => document.getElementById(id).value.trim();
+  document.getElementById('up').onclick = async () => {
+    if (!v('name') || !v('phone')) return alert('اكتب الاسم ورقم الموبايل');
+    fail(await db.auth.signUp({email:v('email'), password:v('pass'),
+      options:{data:{name:v('name'), phone:v('phone')}}})) || start();
+  };
+  document.getElementById('in').onclick = async () =>
+    fail(await db.auth.signInWithPassword({email:v('email'), password:v('pass')})) || start();
+}
+
+function pending(p) {
+  app.innerHTML = '';
+  const box = el('div','',{className:'box'});
+  box.append(el('h1','حسابك مستني التفعيل'),
+    el('p','حوّل قيمة الاشتراك على الرقم ده، وابعت صورة التحويل واتساب على نفس الرقم:'),
+    el('mark',PAY),
+    el('p','اكتب في الرسالة رقم موبايلك المسجل: ' + p.phone),
+    el('button','اتفعّل حسابي؟ حدّث الصفحة',{onclick:start}));
+  app.append(box);
+}
+
+async function lessons() {
+  const r = await db.from('videos').select().order('position');
+  if (fail(r)) return;
+  const player = el('div'), list = el('div');
+  app.append(el('h1','الدروس'), player, list);
+  if (!r.data.length) list.append(el('p','لسه مفيش دروس.'));
+  r.data.forEach(v => {
+    const row = el('div','',{className:'row'});
+    row.append(el('span', v.position + '. ' + v.title), el('button','شغّل',{onclick:() => {
+      player.innerHTML = '';
+      player.append(el('iframe','',{src:'https://www.youtube-nocookie.com/embed/' + v.youtube_id,
+        allowFullscreen:true, referrerPolicy:'strict-origin-when-cross-origin'}));
+      player.scrollIntoView();
+    }}));
+    if (window.isAdmin) row.append(el('button','امسح',{className:'alt', onclick:async () => {
+      if (confirm('تمسح الدرس؟')) fail(await db.from('videos').delete().eq('id',v.id)) || start();
+    }}));
+    list.append(row);
+  });
+}
+
+async function admin() {
+  const add = el('div','',{className:'box'});
+  const t = el('input','',{placeholder:'عنوان الدرس'}),
+        u = el('input','',{placeholder:'رابط يوتيوب'}),
+        n = el('input','',{placeholder:'ترتيب الدرس', type:'number'});
+  add.append(el('h2','ضيف درس'), t, u, n, el('button','إضافة',{onclick:async () => {
+    const m = u.value.match(/(?:youtu\.be\/|v=|shorts\/|live\/|embed\/)([\w-]{11})/);
+    if (!m || !t.value) return alert('اكتب العنوان ورابط صحيح');
+    fail(await db.from('videos').insert({title:t.value, youtube_id:m[1], position:+n.value || 1})) || start();
+  }}));
+  app.append(add, el('h2','المتدربين'));
+  const r = await db.from('profiles').select().eq('is_admin',false).order('created_at',{ascending:false});
+  if (fail(r)) return;
+  r.data.forEach(p => {
+    const row = el('div','',{className:'row'});
+    row.append(el('span', p.name + ' | ' + p.phone),
+      el('button', p.approved ? 'إيقاف' : 'تفعيل', {className:p.approved ? 'alt' : '', onclick:async () =>
+        fail(await db.from('profiles').update({approved:!p.approved}).eq('id',p.id)) || start()}));
+    app.append(row);
+  });
+}
+
+async function start() {
+  const { data:{session} } = await db.auth.getSession();
+  out.hidden = !session;
+  if (!session) return authView();
+  const r = await db.from('profiles').select().eq('id',session.user.id).single();
+  if (fail(r)) return;
+  window.isAdmin = r.data.is_admin;
+  if (!r.data.approved && !window.isAdmin) return pending(r.data);
+  app.innerHTML = '';
+  await lessons();
+  if (window.isAdmin) await admin();
+}
+
+if (URL_.startsWith('PUT_')) app.textContent = 'لسه محتاج تحط رابط ومفتاح Supabase في الملف.';
+else {
+  db = supabase.createClient(URL_, KEY);
+  out.onclick = async () => { await db.auth.signOut(); start(); };
+  start();
+}
+</script>
+</body>
+</html>
