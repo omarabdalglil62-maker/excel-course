@@ -3,27 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>كورس الإكسيل المتقدم</title>
+<title>وبس كدا | Webas Keda</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--g:#0f5c3a;--ink:#14261d;--line:#cddbd2;--bg:#f3f7f4;--hl:#ffe27a;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:var(--bg) linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 40px;color:var(--ink);line-height:1.7}
+body{margin:0;min-height:100vh;font-family:Cairo,Tahoma,sans-serif;background:linear-gradient(180deg,#e3f4ea,#fff 60%) fixed;color:var(--ink);line-height:1.7}
 header{background:var(--g);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:800}
 main{max-width:720px;margin:auto;padding:24px 16px}
 h1{font-size:2rem;line-height:1.4;margin:0 0 8px}
-.box{background:#fff;border:2px solid var(--g);padding:20px;margin-top:20px}
+.box{color:var(--ink);border-radius:16px;box-shadow:0 8px 24px rgba(15,92,58,.15);background:#fff;border:2px solid var(--g);padding:20px;margin-top:20px}
 input{width:100%;padding:10px;margin-bottom:10px;border:1px solid var(--line);font:inherit}
 button{font:inherit;font-weight:600;padding:8px 16px;border:2px solid var(--g);background:var(--g);color:#fff;cursor:pointer}
 button.alt{background:#fff;color:var(--g)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--hl)}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);padding:10px;margin-top:-1px}
+.row{color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);padding:10px;margin-top:-1px}
 iframe{width:100%;aspect-ratio:16/9;border:0}
-mark{background:var(--hl);padding:0 4px}
+mark{color:var(--ink);background:var(--hl);padding:0 4px}
 </style>
 </head>
 <body>
-<header><span>كورس الإكسيل المتقدم</span><button class="alt" id="out" hidden>خروج</button></header>
+<header><span>وبس كدا | Webas Keda</span><div><button class="alt" id="lang"></button> <button class="alt" id="out" hidden></button></div></header>
 <main id="app">جاري التحميل…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -34,27 +34,54 @@ const PAY  = "01105158906"; // رقم المحفظة
 // ==============================
 const app = document.getElementById('app'), out = document.getElementById('out');
 let db;
+let lang = 'ar';
+try { lang = localStorage.getItem('lang') || 'ar'; } catch {}
+const t = (ar, en) => lang === 'en' ? en : ar;
+const langBtn = document.getElementById('lang');
+function setLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = t('rtl','ltr');
+  langBtn.textContent = t('English','العربية');
+  out.textContent = t('خروج','Log out');
+}
+setLang();
+langBtn.onclick = () => {
+  lang = t('en','ar');
+  try { localStorage.setItem('lang', lang); } catch {}
+  setLang();
+  if (db) start();
+};
 
 function el(tag, text, attrs={}) {
   const e = Object.assign(document.createElement(tag), attrs);
   if (text) e.textContent = text;
   return e;
 }
-const fail = r => { if (r.error) alert('حصلت مشكلة: ' + r.error.message); return r.error; };
+const fail = r => { if (r.error) alert(t('حصلت مشكلة: ','Something went wrong: ') + r.error.message); return r.error; };
 
 function authView() {
-  app.innerHTML = `<h1>اتعلم الإكسيل خطوة بخطوة</h1>
-  <p>اعمل حسابك، حوّل الاشتراك، وبعد التفعيل الدروس هتظهر لك.</p>
+  app.innerHTML = `<p><mark>${t('أهلاً بيك! 👋 نورت وبس كدا','Welcome to Webas Keda! 👋')}</mark></p><h1>${t('غيرك بيتعلم دلوقتي.. إنت مستني إيه؟','Others are learning right now.. what are you waiting for?')}</h1>
+  <p>${t('اعمل حسابك، حوّل الاشتراك، وبعد التفعيل الدروس هتظهر لك.','Create an account, send the fee, and lessons appear after activation.')}</p>
   <div class="box">
-    <input id="name" placeholder="الاسم (للحساب الجديد)">
-    <input id="phone" placeholder="رقم الموبايل (للحساب الجديد)" inputmode="tel">
-    <input id="email" type="email" placeholder="الإيميل">
-    <input id="pass" type="password" placeholder="كلمة السر (6 حروف على الأقل)">
-    <button id="up">إنشاء حساب</button> <button id="in" class="alt">تسجيل دخول</button>
-  </div>`;
+    <input id="name" placeholder="${t('الاسم (للحساب الجديد)','Name (new account)')}">
+    <input id="phone" placeholder="${t('رقم الموبايل (للحساب الجديد)','Mobile number (new account)')}" inputmode="tel">
+    <input id="email" type="email" placeholder="${t('الإيميل','Email')}">
+    <input id="pass" type="password" placeholder="${t('كلمة السر (6 حروف على الأقل)','Password (at least 6 characters)')}">
+    <button id="up">${t('إنشاء حساب','Sign up')}</button> <button id="in" class="alt">${t('تسجيل دخول','Log in')}</button>
+  </div>
+  <div class="box">
+    <p>${t('اتعلم مباشرة معانا، من غير تسجيل على الموقع.','Learn with us live, no account needed.')}</p>
+    <button id="online">${t('اشترك أونلاين','Join online')}</button>
+    <div id="onlineInfo" hidden>
+      <p>${t('ابعت لنا على الواتساب واكتب لنا «أونلاين» على الرقم ده:','Send us the word “online” on WhatsApp at this number:')}</p>
+      <p><a href="https://wa.me/2${PAY}" target="_blank" rel="noopener"><mark>${PAY}</mark></a></p>
+    </div>
+  </div>
+`;
+  document.getElementById('online').onclick = () => document.getElementById('onlineInfo').hidden = false;
   const v = id => document.getElementById(id).value.trim();
   document.getElementById('up').onclick = async () => {
-    if (!v('name') || !v('phone')) return alert('اكتب الاسم ورقم الموبايل');
+    if (!v('name') || !v('phone')) return alert(t('اكتب الاسم ورقم الموبايل','Enter your name and mobile number'));
     fail(await db.auth.signUp({email:v('email'), password:v('pass'),
       options:{data:{name:v('name'), phone:v('phone')}}})) || start();
   };
@@ -65,11 +92,11 @@ function authView() {
 function pending(p) {
   app.innerHTML = '';
   const box = el('div','',{className:'box'});
-  box.append(el('h1','حسابك مستني التفعيل'),
-    el('p','حوّل قيمة الاشتراك على الرقم ده، وابعت صورة التحويل واتساب على نفس الرقم:'),
+  box.append(el('p', t('أهلاً يا ','Welcome, ') + p.name + ' 👋'), el('h1',t('حسابك مستني التفعيل','Your account is waiting for activation')),
+    el('p',t('حوّل قيمة الاشتراك على الرقم ده، وابعت صورة التحويل واتساب على نفس الرقم:','Send the fee to this number, then WhatsApp the receipt to the same number:')),
     el('mark',PAY),
-    el('p','اكتب في الرسالة رقم موبايلك المسجل: ' + p.phone),
-    el('button','اتفعّل حسابي؟ حدّث الصفحة',{onclick:start}));
+    el('p',t('اكتب في الرسالة رقم موبايلك المسجل: ','Include your registered mobile number: ') + p.phone),
+    el('button',t('اتفعّل حسابي؟ حدّث الصفحة','Activated? Refresh'),{onclick:start}));
   app.append(box);
 }
 
@@ -77,18 +104,18 @@ async function lessons() {
   const r = await db.from('videos').select().order('position');
   if (fail(r)) return;
   const player = el('div'), list = el('div');
-  app.append(el('h1','الدروس'), player, list);
-  if (!r.data.length) list.append(el('p','لسه مفيش دروس.'));
+  app.append(el('h1',t('الدروس','Lessons')), player, list);
+  if (!r.data.length) list.append(el('p',t('لسه مفيش دروس.','No lessons yet.')));
   r.data.forEach(v => {
     const row = el('div','',{className:'row'});
-    row.append(el('span', v.position + '. ' + v.title), el('button','شغّل',{onclick:() => {
+    row.append(el('span', v.position + '. ' + v.title), el('button',t('شغّل','Play'),{onclick:() => {
       player.innerHTML = '';
       player.append(el('iframe','',{src:'https://www.youtube-nocookie.com/embed/' + v.youtube_id,
         allowFullscreen:true, referrerPolicy:'strict-origin-when-cross-origin'}));
       player.scrollIntoView();
     }}));
-    if (window.isAdmin) row.append(el('button','امسح',{className:'alt', onclick:async () => {
-      if (confirm('تمسح الدرس؟')) fail(await db.from('videos').delete().eq('id',v.id)) || start();
+    if (window.isAdmin) row.append(el('button',t('امسح','Delete'),{className:'alt', onclick:async () => {
+      if (confirm(t('تمسح الدرس؟','Delete this lesson?'))) fail(await db.from('videos').delete().eq('id',v.id)) || start();
     }}));
     list.append(row);
   });
@@ -96,21 +123,21 @@ async function lessons() {
 
 async function admin() {
   const add = el('div','',{className:'box'});
-  const t = el('input','',{placeholder:'عنوان الدرس'}),
-        u = el('input','',{placeholder:'رابط يوتيوب'}),
-        n = el('input','',{placeholder:'ترتيب الدرس', type:'number'});
-  add.append(el('h2','ضيف درس'), t, u, n, el('button','إضافة',{onclick:async () => {
+  const t = el('input','',{placeholder:t('عنوان الدرس','Lesson title')}),
+        u = el('input','',{placeholder:t('رابط يوتيوب','YouTube link')}),
+        n = el('input','',{placeholder:t('ترتيب الدرس','Lesson order'), type:'number'});
+  add.append(el('h2',t('ضيف درس','Add a lesson')), t, u, n, el('button',t('إضافة','Add'),{onclick:async () => {
     const m = u.value.match(/(?:youtu\.be\/|v=|shorts\/|live\/|embed\/)([\w-]{11})/);
-    if (!m || !t.value) return alert('اكتب العنوان ورابط صحيح');
+    if (!m || !t.value) return alert(t('اكتب العنوان ورابط صحيح','Enter a title and a valid link'));
     fail(await db.from('videos').insert({title:t.value, youtube_id:m[1], position:+n.value || 1})) || start();
   }}));
-  app.append(add, el('h2','المتدربين'));
+  app.append(add, el('h2',t('المتدربين','Trainees')));
   const r = await db.from('profiles').select().eq('is_admin',false).order('created_at',{ascending:false});
   if (fail(r)) return;
   r.data.forEach(p => {
     const row = el('div','',{className:'row'});
     row.append(el('span', p.name + ' | ' + p.phone),
-      el('button', p.approved ? 'إيقاف' : 'تفعيل', {className:p.approved ? 'alt' : '', onclick:async () =>
+      el('button', p.approved ? t('إيقاف','Deactivate') : t('تفعيل','Activate'), {className:p.approved ? 'alt' : '', onclick:async () =>
         fail(await db.from('profiles').update({approved:!p.approved}).eq('id',p.id)) || start()}));
     app.append(row);
   });
@@ -125,6 +152,7 @@ async function start() {
   window.isAdmin = r.data.is_admin;
   if (!r.data.approved && !window.isAdmin) return pending(r.data);
   app.innerHTML = '';
+  app.append(el('p', t('أهلاً يا ','Welcome, ') + r.data.name + ' 👋'));
   await lessons();
   if (window.isAdmin) await admin();
 }
