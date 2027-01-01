@@ -59,33 +59,50 @@ function el(tag, text, attrs={}) {
 }
 const fail = r => { if (r.error) alert(t('حصلت مشكلة: ','Something went wrong: ') + r.error.message); return r.error; };
 
-function authView() {
-  app.innerHTML = `<p><mark>${t('أهلاً بيك! 👋 نورت وبس كدا','Welcome to Webas Keda! 👋')}</mark></p><h1>${t('غيرك بيتعلم دلوقتي.. إنت مستني إيه؟','Others are learning right now.. what are you waiting for?')}</h1>
-  <p>${t('اعمل حسابك، حوّل الاشتراك، وبعد التفعيل الدروس هتظهر لك.','Create an account, send the fee, and lessons appear after activation.')}</p>
-  <div class="box">
-    <input id="name" placeholder="${t('الاسم (للحساب الجديد)','Name (new account)')}">
-    <input id="phone" placeholder="${t('رقم الموبايل (للحساب الجديد)','Mobile number (new account)')}" inputmode="tel">
-    <input id="email" type="email" placeholder="${t('الإيميل','Email')}">
-    <input id="pass" type="password" placeholder="${t('كلمة السر (6 حروف على الأقل)','Password (at least 6 characters)')}">
-    <button id="up">${t('إنشاء حساب','Sign up')}</button> <button id="in" class="alt">${t('تسجيل دخول','Log in')}</button>
-  </div>
-  <div class="box">
+function authView(mode) {
+  const head = `<p><mark>${t('أهلاً بيك! 👋 نورت وبس كدا','Welcome to Webas Keda! 👋')}</mark></p><h1>${t('غيرك بيتعلم دلوقتي.. إنت مستني إيه؟','Others are learning right now.. what are you waiting for?')}</h1>
+  <p>${t('اعمل حسابك، حوّل الاشتراك، وبعد التفعيل الدروس هتظهر لك.','Create an account, send the fee, and lessons appear after activation.')}</p>`;
+  const online = `<div class="box">
     <p>${t('اتعلم مباشرة معانا، من غير تسجيل على الموقع.','Learn with us live, no account needed.')}</p>
     <button id="online">${t('اشترك أونلاين','Join online')}</button>
     <div id="onlineInfo" hidden>
       <p>${t('ابعت لنا على الواتساب واكتب لنا «أونلاين» على الرقم ده:','Send us the word “online” on WhatsApp at this number:')}</p>
       <p><a href="https://wa.me/2${PAY}" target="_blank" rel="noopener"><mark>${PAY}</mark></a></p>
     </div>
-  </div>
-`;
+  </div>`;
+  let form;
+  if (mode === 'up') {
+    form = `<div class="box">
+    <input id="name" placeholder="${t('الاسم','Name')}">
+    <input id="phone" placeholder="${t('رقم الموبايل','Mobile number')}" inputmode="tel">
+    <input id="email" type="email" placeholder="${t('الإيميل','Email')}">
+    <input id="pass" type="password" placeholder="${t('كلمة السر (6 حروف على الأقل)','Password (at least 6 characters)')}">
+    <button id="doUp">${t('إنشاء الحساب','Create account')}</button> <button id="back" class="alt">${t('رجوع','Back')}</button>
+  </div>`;
+  } else if (mode === 'in') {
+    form = `<div class="box">
+    <input id="email" type="email" placeholder="${t('الإيميل','Email')}">
+    <input id="pass" type="password" placeholder="${t('كلمة السر','Password')}">
+    <button id="doIn">${t('دخول','Log in')}</button> <button id="back" class="alt">${t('رجوع','Back')}</button>
+  </div>`;
+  } else {
+    form = `<div class="box">
+    <button id="showUp">${t('إنشاء حساب','Sign up')}</button> <button id="showIn" class="alt">${t('تسجيل الدخول','Log in')}</button>
+  </div>`;
+  }
+  app.innerHTML = head + form + online;
   document.getElementById('online').onclick = () => document.getElementById('onlineInfo').hidden = false;
   const v = id => document.getElementById(id).value.trim();
-  document.getElementById('up').onclick = async () => {
+  const $ = id => document.getElementById(id);
+  if ($('showUp')) $('showUp').onclick = () => authView('up');
+  if ($('showIn')) $('showIn').onclick = () => authView('in');
+  if ($('back')) $('back').onclick = () => authView();
+  if ($('doUp')) $('doUp').onclick = async () => {
     if (!v('name') || !v('phone')) return alert(t('اكتب الاسم ورقم الموبايل','Enter your name and mobile number'));
     fail(await db.auth.signUp({email:v('email'), password:v('pass'),
       options:{data:{name:v('name'), phone:v('phone')}}})) || start();
   };
-  document.getElementById('in').onclick = async () =>
+  if ($('doIn')) $('doIn').onclick = async () =>
     fail(await db.auth.signInWithPassword({email:v('email'), password:v('pass')})) || start();
 }
 
@@ -123,13 +140,13 @@ async function lessons() {
 
 async function admin() {
   const add = el('div','',{className:'box'});
-  const t = el('input','',{placeholder:t('عنوان الدرس','Lesson title')}),
+  const ti = el('input','',{placeholder:t('عنوان الدرس','Lesson title')}),
         u = el('input','',{placeholder:t('رابط يوتيوب','YouTube link')}),
         n = el('input','',{placeholder:t('ترتيب الدرس','Lesson order'), type:'number'});
-  add.append(el('h2',t('ضيف درس','Add a lesson')), t, u, n, el('button',t('إضافة','Add'),{onclick:async () => {
+  add.append(el('h2',t('ضيف درس','Add a lesson')), ti, u, n, el('button',t('إضافة','Add'),{onclick:async () => {
     const m = u.value.match(/(?:youtu\.be\/|v=|shorts\/|live\/|embed\/)([\w-]{11})/);
-    if (!m || !t.value) return alert(t('اكتب العنوان ورابط صحيح','Enter a title and a valid link'));
-    fail(await db.from('videos').insert({title:t.value, youtube_id:m[1], position:+n.value || 1})) || start();
+    if (!m || !ti.value) return alert(t('اكتب العنوان ورابط صحيح','Enter a title and a valid link'));
+    fail(await db.from('videos').insert({title:ti.value, youtube_id:m[1], position:+n.value || 1})) || start();
   }}));
   app.append(add, el('h2',t('المتدربين','Trainees')));
   const r = await db.from('profiles').select().eq('is_admin',false).order('created_at',{ascending:false});
