@@ -131,6 +131,7 @@ async function lessons() {
         allowFullscreen:true, referrerPolicy:'strict-origin-when-cross-origin'}));
       player.scrollIntoView();
     }}));
+    if (v.notes_url) row.append(el('a',t('ملف الشرح','Notes'),{href:v.notes_url, target:'_blank', rel:'noopener'}));
     if (window.isAdmin) row.append(el('button',t('امسح','Delete'),{className:'alt', onclick:async () => {
       if (confirm(t('تمسح الدرس؟','Delete this lesson?'))) fail(await db.from('videos').delete().eq('id',v.id)) || start();
     }}));
