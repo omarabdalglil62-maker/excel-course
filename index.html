@@ -127,6 +127,12 @@ async function lessons() {
   const logo = el('div','',{style:'text-align:center;margin-top:20px'});
   logo.innerHTML = '<svg width="90" height="90" viewBox="0 0 90 90" role="img" aria-label="logo"><rect width="90" height="90" rx="20" fill="#0f5c3a"/><g fill="#fff"><rect x="18" y="20" width="54" height="12" rx="3" fill="#ffe27a"/><rect x="18" y="38" width="25" height="13" rx="3"/><rect x="47" y="38" width="25" height="13" rx="3"/><rect x="18" y="56" width="25" height="13" rx="3"/><rect x="47" y="56" width="25" height="13" rx="3"/></g></svg>';
   app.append(logo, course);
+  const files = el('details','',{className:'box'});
+  files.append(el('summary', t('ملفات العمل','Work files'), {style:'cursor:pointer;font-weight:800;font-size:1.4rem'}));
+  const withFile = r.data.filter(v => v.file_url);
+  withFile.forEach(v => files.append(el('a', t('ملف الفيديو ','File for video ') + v.position, {className:'btn', href:v.file_url, target:'_blank', rel:'noopener', style:'margin:8px 0 0 8px'})));
+  if (!withFile.length) files.append(el('p', t('لسه مفيش ملفات.','No files yet.')));
+  app.append(files);
   if (!r.data.length) list.append(el('p',t('لسه مفيش دروس.','No lessons yet.')));
   r.data.forEach(v => {
     const row = el('div','',{className:'row'});
