@@ -16,7 +16,8 @@ h1{font-size:2rem;line-height:1.4;margin:0 0 8px}
 input{width:100%;padding:10px;margin-bottom:10px;border:1px solid var(--line);font:inherit}
 button{font:inherit;font-weight:600;padding:8px 16px;border:2px solid var(--g);background:var(--g);color:#fff;cursor:pointer}
 button.alt{background:#fff;color:var(--g)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--hl)}
+a.btn{font:inherit;font-weight:600;padding:8px 16px;border:2px solid var(--g);background:#fff;color:var(--g);text-decoration:none;display:inline-block}
+button:focus-visible,input:focus-visible,a.btn:focus-visible{outline:3px solid var(--hl)}
 .row{color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);padding:10px;margin-top:-1px}
 iframe{width:100%;aspect-ratio:16/9;border:0}
 mark{color:var(--ink);background:var(--hl);padding:0 4px}
@@ -121,20 +122,26 @@ async function lessons() {
   const r = await db.from('videos').select().order('position');
   if (fail(r)) return;
   const player = el('div'), list = el('div');
-  app.append(el('h1',t('الدروس','Lessons')), player, list);
+  const course = el('details','',{className:'box'});
+  course.append(el('summary', t('كورس الإكسيل','Excel course'), {style:'cursor:pointer;font-weight:800;font-size:1.4rem'}), player, list);
+  const logo = el('div','',{style:'text-align:center;margin-top:20px'});
+  logo.innerHTML = '<svg width="90" height="90" viewBox="0 0 90 90" role="img" aria-label="logo"><rect width="90" height="90" rx="20" fill="#0f5c3a"/><g fill="#fff"><rect x="18" y="20" width="54" height="12" rx="3" fill="#ffe27a"/><rect x="18" y="38" width="25" height="13" rx="3"/><rect x="47" y="38" width="25" height="13" rx="3"/><rect x="18" y="56" width="25" height="13" rx="3"/><rect x="47" y="56" width="25" height="13" rx="3"/></g></svg>';
+  app.append(logo, course);
   if (!r.data.length) list.append(el('p',t('لسه مفيش دروس.','No lessons yet.')));
   r.data.forEach(v => {
     const row = el('div','',{className:'row'});
-    row.append(el('span', v.position + '. ' + v.title), el('button',t('شغّل','Play'),{onclick:() => {
+    const btns = el('span');
+    btns.append(el('button',t('شغّل','Play'),{onclick:() => {
       player.innerHTML = '';
       player.append(el('iframe','',{src:'https://www.youtube-nocookie.com/embed/' + v.youtube_id,
         allowFullscreen:true, referrerPolicy:'strict-origin-when-cross-origin'}));
       player.scrollIntoView();
     }}));
-    if (v.notes_url) row.append(el('a',t('ملف الشرح','Notes'),{href:v.notes_url, target:'_blank', rel:'noopener'}));
-    if (window.isAdmin) row.append(el('button',t('امسح','Delete'),{className:'alt', onclick:async () => {
+    if (v.file_url) btns.append(' ', el('a',t('تحميل الملف','Download file'),{className:'btn', href:v.file_url, target:'_blank', rel:'noopener'}));
+    if (window.isAdmin) btns.append(' ', el('button',t('امسح','Delete'),{className:'alt', onclick:async () => {
       if (confirm(t('تمسح الدرس؟','Delete this lesson?'))) fail(await db.from('videos').delete().eq('id',v.id)) || start();
     }}));
+    row.append(el('span', v.position + '. ' + v.title), btns);
     list.append(row);
   });
 }
@@ -143,11 +150,12 @@ async function admin() {
   const add = el('div','',{className:'box'});
   const ti = el('input','',{placeholder:t('عنوان الدرس','Lesson title')}),
         u = el('input','',{placeholder:t('رابط يوتيوب','YouTube link')}),
+        f = el('input','',{placeholder:t('رابط ملف الدرس (اختياري)','Lesson file link (optional)')}),
         n = el('input','',{placeholder:t('ترتيب الدرس','Lesson order'), type:'number'});
-  add.append(el('h2',t('ضيف درس','Add a lesson')), ti, u, n, el('button',t('إضافة','Add'),{onclick:async () => {
+  add.append(el('h2',t('ضيف درس','Add a lesson')), ti, u, f, n, el('button',t('إضافة','Add'),{onclick:async () => {
     const m = u.value.match(/(?:youtu\.be\/|v=|shorts\/|live\/|embed\/)([\w-]{11})/);
     if (!m || !ti.value) return alert(t('اكتب العنوان ورابط صحيح','Enter a title and a valid link'));
-    fail(await db.from('videos').insert({title:ti.value, youtube_id:m[1], position:+n.value || 1})) || start();
+    fail(await db.from('videos').insert({title:ti.value, youtube_id:m[1], file_url:f.value.trim() || null, position:+n.value || 1})) || start();
   }}));
   app.append(add, el('h2',t('المتدربين','Trainees')));
   const r = await db.from('profiles').select().eq('is_admin',false).order('created_at',{ascending:false});
