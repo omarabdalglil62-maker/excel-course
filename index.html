@@ -122,6 +122,13 @@ async function lessons() {
   const r = await db.from('videos').select().order('position');
   if (fail(r)) return;
   const player = el('div'), list = el('div');
+  r.data.forEach(v => {
+    if (!v.file_url) return;
+    const s = v.file_url.match(/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/);
+    const d = v.file_url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/);
+    if (s) v.file_url = 'https://docs.google.com/spreadsheets/d/' + s[1] + '/export?format=xlsx';
+    else if (d) v.file_url = 'https://drive.google.com/uc?export=download&id=' + d[1];
+  });
   const course = el('details','',{className:'box'});
   course.append(el('summary', t('كورس الإكسيل','Excel course'), {style:'cursor:pointer;font-weight:800;font-size:1.4rem'}), player, list);
   const logo = el('div','',{style:'text-align:center;margin-top:20px'});
